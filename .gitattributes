@@ -1,0 +1,25 @@
+# Handle line endings automatically for files detected as text
+* text=auto
+
+# Force specific line endings for these files
+*.rs text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+
+# Ensure these files are always treated as text
+Cargo.toml text
+Cargo.lock text
+.gitignore text
+.gitattributes text
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
