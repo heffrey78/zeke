@@ -1,0 +1,26 @@
+//! # Zeke Core
+//!
+//! Core types, traits, and utilities for the Zeke documentation-first development system.
+//!
+//! This crate provides the foundational abstractions that all other Zeke components build upon,
+//! including component definitions, requirement types, and common error handling.
+
+pub mod component;
+pub mod error;
+pub mod requirement;
+pub mod types;
+
+pub use error::{Error, Result};
+
+/// Version information for the Zeke system
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_version_exists() {
+        assert!(!VERSION.is_empty());
+    }
+}

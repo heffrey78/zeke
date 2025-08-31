@@ -1,0 +1,37 @@
+[package]
+name = "zeke-ast"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+readme = "README.md"
+description = "AST parsing and analysis using Tree-sitter for multiple programming languages"
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = ["rust", "typescript", "javascript"]
+rust = ["tree-sitter-rust"]
+typescript = ["tree-sitter-typescript"]
+javascript = ["tree-sitter-javascript"]
+
+[dependencies]
+# Core
+zeke-core = { path = "../zeke-core" }
+
+# Tree-sitter
+tree-sitter.workspace = true
+tree-sitter-rust = { workspace = true, optional = true }
+tree-sitter-typescript = { workspace = true, optional = true }
+tree-sitter-javascript = { workspace = true, optional = true }
+
+# Utilities
+serde.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

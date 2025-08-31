@@ -1,0 +1,40 @@
+[package]
+name = "zeke-schema"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+readme = "README.md"
+description = "GraphQL schema engine for documentation authority and code generation"
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = []
+server = ["async-graphql-warp"]
+
+[dependencies]
+# Core
+zeke-core = { path = "../zeke-core" }
+zeke-ast = { path = "../zeke-ast" }
+
+# GraphQL
+async-graphql.workspace = true
+async-graphql-warp = { workspace = true, optional = true }
+
+# Dependency graphs
+petgraph.workspace = true
+
+# Utilities
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+mockall.workspace = true

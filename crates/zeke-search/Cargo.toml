@@ -1,0 +1,40 @@
+[package]
+name = "zeke-search"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+readme = "README.md"
+description = "Hybrid semantic and structural search using vector embeddings and GraphQL relationships"
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = ["qdrant"]
+qdrant = ["qdrant-client"]
+
+[dependencies]
+# Core
+zeke-core = { path = "../zeke-core" }
+zeke-schema = { path = "../zeke-schema" }
+
+# ML and embeddings
+candle-core.workspace = true
+candle-nn.workspace = true
+candle-transformers.workspace = true
+
+# Vector database
+qdrant-client = { workspace = true, optional = true }
+
+# Utilities
+serde.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+mockall.workspace = true
