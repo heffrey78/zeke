@@ -1,0 +1,43 @@
+[package]
+name = "zeke-test-utils"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+zeke-core = { path = "../zeke-core" }
+zeke-ast = { path = "../zeke-ast" }
+zeke-schema = { path = "../zeke-schema" }
+
+# Core dependencies
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+# Testing utilities
+proptest = { workspace = true }
+mockall = { workspace = true }
+tokio-test = { workspace = true }
+tempfile = { workspace = true }
+serial_test = { workspace = true }
+
+# For mock LLM responses
+serde_derive = "1.0"
+regex = "1.10"
+
+[dev-dependencies]
+criterion = { workspace = true }
+
+[[bench]]
+name = "test_utilities"
+harness = false

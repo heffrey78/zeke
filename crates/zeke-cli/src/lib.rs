@@ -2,6 +2,7 @@
 //!
 //! Shared functionality for the Zeke command-line interface.
 
+pub mod commands;
 pub mod config;
 pub mod utils;
 

@@ -1,0 +1,55 @@
+version: 2
+updates:
+  # Enable version updates for Cargo
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "@zeke-project/maintainers"
+    assignees:
+      - "@zeke-project/maintainers"
+    commit-message:
+      prefix: "deps"
+      include: "scope"
+    groups:
+      tokio:
+        patterns:
+          - "tokio*"
+      serde:
+        patterns:
+          - "serde*"
+      tree-sitter:
+        patterns:
+          - "tree-sitter*"
+      testing:
+        patterns:
+          - "proptest"
+          - "mockall"
+          - "tokio-test"
+          - "tempfile"
+          - "serial_test"
+          - "testcontainers"
+          - "criterion"
+      tracing:
+        patterns:
+          - "tracing*"
+
+  # Enable version updates for GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "@zeke-project/maintainers"
+    assignees:
+      - "@zeke-project/maintainers"
+    commit-message:
+      prefix: "ci"
+      include: "scope"

@@ -1,0 +1,61 @@
+{
+  "project": "zeke",
+  "adapters": {
+    "criterion": {
+      "command": "cargo bench",
+      "output": "target/criterion"
+    }
+  },
+  "thresholds": {
+    "ast_parsing/rust_parsing": {
+      "upper": {
+        "boundary": 150.0,
+        "units": "microseconds"
+      }
+    },
+    "ast_parsing/typescript_parsing": {
+      "upper": {
+        "boundary": 200.0,
+        "units": "microseconds"
+      }
+    },
+    "semantic_search/single_query_search": {
+      "upper": {
+        "boundary": 500.0,
+        "units": "milliseconds"
+      }
+    },
+    "schema_operations/schema_parsing": {
+      "upper": {
+        "boundary": 50.0,
+        "units": "microseconds"
+      }
+    },
+    "requirement_processing/requirement_parsing": {
+      "upper": {
+        "boundary": 100.0,
+        "units": "microseconds"
+      }
+    },
+    "integrated_workflow/full_code_analysis_workflow": {
+      "upper": {
+        "boundary": 1000.0,
+        "units": "milliseconds"
+      }
+    }
+  },
+  "alerts": [
+    {
+      "threshold": "ast_parsing/rust_parsing",
+      "boundary": "upper"
+    },
+    {
+      "threshold": "semantic_search/single_query_search", 
+      "boundary": "upper"
+    },
+    {
+      "threshold": "integrated_workflow/full_code_analysis_workflow",
+      "boundary": "upper"
+    }
+  ]
+}

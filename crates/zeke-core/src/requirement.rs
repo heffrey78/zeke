@@ -1,6 +1,6 @@
 //! Requirement definitions and management.
 
-use crate::types::{ComponentId, Metadata};
+use crate::types::Metadata;
 use serde::{Deserialize, Serialize};
 
 /// Represents a requirement in the Zeke system

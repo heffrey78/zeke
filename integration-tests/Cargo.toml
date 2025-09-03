@@ -1,0 +1,28 @@
+[package]
+name = "integration-tests"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+testcontainers = { workspace = true }
+once_cell = { workspace = true }
+qdrant-client = { workspace = true }
+async-graphql = { workspace = true }
+tree-sitter = { workspace = true }
+tree-sitter-rust = { workspace = true }
+tree-sitter-typescript = { workspace = true }
+tree-sitter-javascript = { workspace = true }
+serial_test = { workspace = true }
+uuid = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+
+# Reference the workspace crates we're testing
+zeke-core = { path = "../crates/zeke-core" }
+zeke-ast = { path = "../crates/zeke-ast" }
+zeke-schema = { path = "../crates/zeke-schema" }
+zeke-search = { path = "../crates/zeke-search" }
+zeke-test-utils = { path = "../crates/zeke-test-utils" }

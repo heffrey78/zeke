@@ -1,0 +1,34 @@
+[tool.tarpaulin]
+# Coverage thresholds
+line-coverage-threshold = 95.0
+branch-coverage-threshold = 90.0
+
+# Output formats
+out = ["Html", "Json", "Lcov", "Xml"]
+
+# Exclude patterns
+exclude = [
+    "*/tests/*",
+    "*/benches/*",
+    "*/examples/*",
+    "target/*",
+    ".cargo/*"
+]
+
+# Include patterns for workspace crates
+include-tests = false
+count-tests = true
+all-features = true
+workspace = true
+
+# Engine configuration
+engine = "llvm"
+follow-exec = true
+post-args = ["--ignore-filename-regex", ".*(test|tests|examples|benches).*"]
+
+# Additional options
+timeout = 120
+fail-under = 95
+branch = true
+forward = true
+run-types = ["Tests"]
