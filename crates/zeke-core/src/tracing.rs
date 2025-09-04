@@ -140,6 +140,23 @@ impl TraceContext {
             f()
         }
     }
+
+    /// Execute an async closure with this trace context active
+    pub async fn with_context_async<F, Fut, R>(&self, f: F) -> R
+    where
+        F: FnOnce() -> Fut,
+        Fut: std::future::Future<Output = R>,
+    {
+        if let Some(correlation_id) = &self.correlation_id {
+            // Set the correlation ID context
+            CorrelationContext::set(correlation_id.clone());
+            let result = f().await;
+            // Note: We don't clear the context here as it might be needed by calling code
+            result
+        } else {
+            f().await
+        }
+    }
 }
 
 #[cfg(test)]
@@ -161,6 +178,25 @@ mod tests {
         let span = tracing::info_span!("test");
         let span_with_corr = span.with_correlation_id();
         // Should not panic even without correlation ID
+    }
+
+    #[tokio::test]
+    async fn test_trace_context_async() {
+        let correlation_id = CorrelationId::new();
+        let context = TraceContext {
+            correlation_id: Some(correlation_id.clone()),
+            trace_id: None,
+            span_id: None,
+        };
+
+        let result = context.with_context_async(|| async {
+            let retrieved_id = CorrelationContext::get();
+            assert!(retrieved_id.is_some());
+            assert_eq!(retrieved_id.unwrap(), correlation_id);
+            "async_result"
+        }).await;
+
+        assert_eq!(result, "async_result");
     }
 
     #[test]

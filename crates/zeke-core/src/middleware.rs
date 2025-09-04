@@ -198,9 +198,8 @@ impl HttpCorrelationMiddleware {
             correlation_id: Some(correlation_id.clone()),
             trace_id: None,
             span_id: None,
-        }.with_context(|| async {
+        }.with_context_async(|| async {
             let span = info_span!(
-                target: "zeke::http",
                 "request_processing"
             ).with_correlation_id();
 
