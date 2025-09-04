@@ -21,9 +21,16 @@ serde_json.workspace = true
 anyhow.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+tracing-subscriber = { workspace = true, features = ["json", "chrono"] }
 uuid.workspace = true
 chrono.workspace = true
 semver.workspace = true
+
+# OpenTelemetry and distributed tracing
+opentelemetry = { workspace = true, features = ["rt-tokio"] }
+opentelemetry-jaeger.workspace = true
+opentelemetry-semantic-conventions.workspace = true
+tracing-opentelemetry.workspace = true
 
 # Async runtime
 tokio = { workspace = true, features = ["rt", "macros"] }

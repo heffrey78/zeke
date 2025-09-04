@@ -7,7 +7,11 @@
 
 pub mod component;
 pub mod error;
+pub mod logging;
+pub mod logging_config;
+pub mod middleware;
 pub mod requirement;
+pub mod tracing;
 pub mod types;
 
 pub use error::{Error, Result};
