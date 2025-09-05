@@ -37,6 +37,9 @@ tokio = { workspace = true, features = ["rt", "macros"] }
 warp = "0.3"
 async-trait = "0.1"
 
+# Validation framework
+validator = { version = "0.18", features = ["derive"] }
+
 [dev-dependencies]
 proptest.workspace = true
 tokio-test = "0.4"

@@ -16,8 +16,12 @@ pub mod middleware;
 pub mod requirement;
 pub mod tracing;
 pub mod types;
+pub mod validation;
 
 pub use error::{Error, Result, ResultExt};
+
+// Re-export validation framework
+pub use validation::{validate, ValidationChain, ValidateExt, ZekeValidator};
 
 /// Version information for the Zeke system
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
