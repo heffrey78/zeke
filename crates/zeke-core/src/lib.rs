@@ -17,7 +17,7 @@ pub mod requirement;
 pub mod tracing;
 pub mod types;
 
-pub use error::{Error, Result};
+pub use error::{Error, Result, ResultExt};
 
 /// Version information for the Zeke system
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
