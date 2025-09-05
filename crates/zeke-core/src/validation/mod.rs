@@ -20,6 +20,18 @@ pub use builders::ValidationChain;
 pub use traits::{ValidateExt, ZekeValidator};
 pub use errors::ValidationErrorConverter;
 
+// Re-export all validator types
+pub use validators::{
+    LengthValidator,
+    EmailValidator,
+    RegexValidator,
+    NumericRangeValidator,
+    ComponentIdValidator,
+    RequirementIdValidator,
+    SemanticVersionValidator,
+    FilePathValidator,
+};
+
 /// Convenience function to start validation chain
 pub fn validate<T>(value: T) -> ValidationChain<T> {
     ValidationChain::new(value)

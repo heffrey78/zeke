@@ -39,6 +39,8 @@ async-trait = "0.1"
 
 # Validation framework
 validator = { version = "0.18", features = ["derive"] }
+regex = "1.10"
+num-traits = "0.2"
 
 [dev-dependencies]
 proptest.workspace = true
