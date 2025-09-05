@@ -1,7 +1,7 @@
 //! Core validation traits and interfaces
 
 use crate::error::{Error, Result};
-use validator::{ValidationError, ValidationErrors};
+use validator::ValidationErrors;
 
 /// Extension trait for adding validation context to results
 pub trait ValidateExt<T> {
@@ -35,7 +35,7 @@ impl<T> ValidateExt<T> for std::result::Result<T, ValidationErrors> {
 }
 
 /// Core trait for Zeke validators
-pub trait ZekeValidator<T> {
+pub trait ZekeValidator<T: ?Sized> {
     /// Validate a value and return a Zeke Result
     fn validate(&self, value: &T) -> Result<()>;
     
