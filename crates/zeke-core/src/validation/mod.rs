@@ -16,7 +16,7 @@ pub use validator::{Validate, ValidationError, ValidationErrors};
 pub use crate::error::{Error, Result, ResultExt};
 
 // Re-export main types from submodules
-pub use builders::ValidationChain;
+pub use builders::{ValidationChain, CompositionMode, convenience};
 pub use traits::{ValidateExt, ZekeValidator};
 pub use errors::ValidationErrorConverter;
 
