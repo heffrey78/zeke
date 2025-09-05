@@ -78,10 +78,66 @@ impl MetricsRegistry {
         HistogramHandle { histogram }
     }
 
+    /// Get the global metrics registry instance
+    pub fn global() -> &'static MetricsRegistry {
+        global_registry()
+    }
+
     /// Set global labels for all metrics
     pub fn set_global_labels(&self, labels: HashMap<String, String>) {
         let mut registry = self.inner.write().unwrap();
         registry.labels.insert("_global".to_string(), labels);
+    }
+
+    /// Get all metrics as a map
+    pub async fn get_metrics(&self) -> HashMap<String, serde_json::Value> {
+        let registry = self.inner.read().unwrap();
+        let mut metrics = HashMap::new();
+
+        // Add counters
+        for (name, counter) in &registry.counters {
+            let counter = counter.lock().unwrap();
+            metrics.insert(
+                name.clone(),
+                serde_json::json!({
+                    "type": "counter",
+                    "value": counter.value,
+                    "last_correlation_id": counter.last_correlation_id
+                })
+            );
+        }
+
+        // Add gauges
+        for (name, gauge) in &registry.gauges {
+            let gauge = gauge.lock().unwrap();
+            metrics.insert(
+                name.clone(),
+                serde_json::json!({
+                    "type": "gauge", 
+                    "value": gauge.value,
+                    "last_correlation_id": gauge.last_correlation_id
+                })
+            );
+        }
+
+        // Add histograms
+        for (name, histogram) in &registry.histograms {
+            let histogram = histogram.lock().unwrap();
+            let summary = histogram.get_summary();
+            metrics.insert(
+                name.clone(),
+                serde_json::json!({
+                    "type": "histogram",
+                    "count": summary.count,
+                    "sum": summary.sum,
+                    "buckets": summary.buckets,
+                    "bucket_counts": summary.bucket_counts,
+                    "last_correlation_id": histogram.last_correlation_id
+                })
+            );
+        }
+
+        metrics
     }
 
     /// Export metrics in Prometheus format

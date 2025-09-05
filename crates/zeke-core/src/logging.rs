@@ -90,6 +90,11 @@ impl CorrelationContext {
         CORRELATION_ID.with(|cell| cell.borrow().clone())
     }
     
+    /// Get the current correlation ID - alias for get()
+    pub fn current() -> Option<CorrelationId> {
+        Self::get()
+    }
+    
     /// Clear the correlation ID for the current thread
     pub fn clear() {
         CORRELATION_ID.with(|cell| {

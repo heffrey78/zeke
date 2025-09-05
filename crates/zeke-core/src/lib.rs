@@ -7,6 +7,8 @@
 
 pub mod component;
 pub mod error;
+pub mod health;
+pub mod http_server;
 pub mod logging;
 pub mod logging_config;
 pub mod metrics;
