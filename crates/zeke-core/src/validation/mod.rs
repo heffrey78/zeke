@@ -19,6 +19,10 @@ pub use crate::error::{Error, Result, ResultExt};
 pub use builders::{ValidationChain, CompositionMode, convenience};
 pub use traits::{ValidateExt, ZekeValidator};
 pub use errors::ValidationErrorConverter;
+pub use custom::{
+    CustomValidator, AsyncValidator, CrossFieldValidator, ValidatorFactory,
+    ValidationContext, ConditionalValidator, ValidatorRegistry,
+};
 
 // Re-export all validator types
 pub use validators::{
