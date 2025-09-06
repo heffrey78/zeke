@@ -1,0 +1,40 @@
+[package]
+name = "zeke-hygiene"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+readme = "README.md"
+description = "Code hygiene engine with pattern detection and anti-pattern enforcement"
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = ["rust", "typescript", "javascript"]
+rust = []
+typescript = []
+javascript = []
+
+[dependencies]
+# Core Zeke crates
+zeke-core = { path = "../zeke-core" }
+zeke-ast = { path = "../zeke-ast" }
+
+# Utilities
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+regex = "1.0"
+
+# Validation (for pattern matching)
+validator = { version = "0.18", features = ["derive"] }
+
+[dev-dependencies]
+proptest.workspace = true
+tempfile.workspace = true
+tokio-test.workspace = true

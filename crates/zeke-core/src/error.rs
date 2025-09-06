@@ -37,6 +37,14 @@ pub enum Error {
     
     #[error("Pagination error: {message}")]
     Pagination { message: String },
+    
+    #[error("Code hygiene violation: {rule} - {details}")]
+    HygieneViolation {
+        rule: String,
+        details: String,
+        severity: String, // Will be enum once hygiene types are defined
+        violations: Option<String>, // Will be proper violations once defined
+    },
 }
 
 /// Result type alias for Zeke operations

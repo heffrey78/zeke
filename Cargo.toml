@@ -6,6 +6,7 @@ members = [
     "crates/zeke-search",
     "crates/zeke-cli",
     "crates/zeke-config",
+    "crates/zeke-hygiene",
     "crates/zeke-test-utils",
     "integration-tests"
 ]
