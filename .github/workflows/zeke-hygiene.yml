@@ -1,0 +1,68 @@
+name: Zeke Hygiene Check
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  hygiene-check:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        components: rustfmt, clippy
+    
+    - name: Cache Cargo dependencies
+      uses: actions/cache@v3
+      with:
+        path: |
+          ~/.cargo/bin/
+          ~/.cargo/registry/index/
+          ~/.cargo/registry/cache/
+          ~/.cargo/git/db/
+          target/
+        key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-cargo-
+    
+    - name: Build Zeke CLI
+      run: cargo build --release --bin zeke
+    
+    - name: Run Zeke Hygiene Check
+      run: |
+        export PATH="$PATH:$PWD/target/release"
+        zeke workflow check --ci-mode --format json > hygiene-report.json || true
+        
+        # Display results
+        zeke workflow check --ci-mode --format console
+        
+        # Check if we should fail
+        if [ -f hygiene-report.json ]; then
+          # Parse JSON to check for blocking violations
+          ERROR_COUNT=$(jq '[.violations[] | select(.severity == "Error")] | length' hygiene-report.json || echo "0")
+          if [ "$ERROR_COUNT" -gt "0" ]; then
+            echo "❌ Found $ERROR_COUNT error-level hygiene violations"
+            exit 1
+          fi
+        fi
+        
+        echo "✅ Hygiene check passed"
+    
+    - name: Upload Hygiene Report
+      if: always()
+      uses: actions/upload-artifact@v3
+      with:
+        name: zeke-hygiene-report
+        path: hygiene-report.json
+        retention-days: 7

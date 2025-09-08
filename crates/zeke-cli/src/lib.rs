@@ -5,6 +5,7 @@
 pub mod commands;
 pub mod config;
 pub mod utils;
+pub mod workflow;
 
 pub use zeke_core::{Error, Result};
 

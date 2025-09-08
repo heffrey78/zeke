@@ -9,6 +9,7 @@ use zeke_core::{
     logging_config::{LoggingConfig, presets},
     middleware::CliCorrelationMiddleware,
 };
+use zeke_cli::commands::workflow::WorkflowSubcommand;
 
 /// Zeke: Documentation-first development system
 #[derive(Parser)]
@@ -34,6 +35,11 @@ enum Commands {
     },
     /// Validate code hygiene rules
     Check,
+    /// Development workflow integration
+    Workflow {
+        #[command(subcommand)]
+        command: WorkflowSubcommand,
+    },
     /// Show version information
     Version,
 }
@@ -79,6 +85,20 @@ async fn main() -> Result<()> {
                     info!("Checking code hygiene...");
                     // TODO: Implement hygiene checking
                     println!("Code hygiene check - Coming soon!");
+                })
+            }).await;
+        }
+        Commands::Workflow { command } => {
+            let middleware = CliCorrelationMiddleware::new("workflow");
+            middleware.execute(|| {
+                Box::pin(async move {
+                    info!("Executing workflow command");
+                    use zeke_cli::commands::workflow::WorkflowCommand;
+                    let workflow_cmd = WorkflowCommand { subcommand: command };
+                    if let Err(e) = workflow_cmd.execute().await {
+                        eprintln!("Workflow command failed: {}", e);
+                        std::process::exit(1);
+                    }
                 })
             }).await;
         }

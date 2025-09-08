@@ -1,0 +1,49 @@
+
+# Zeke Hygiene Check Stage
+stages:
+  - hygiene
+  - test
+  - build
+  - deploy
+
+variables:
+  CARGO_HOME: $CI_PROJECT_DIR/.cargo
+  CARGO_TARGET_DIR: $CI_PROJECT_DIR/target
+
+cache:
+  key: cargo-cache
+  paths:
+    - .cargo/
+    - target/
+
+zeke-hygiene:
+  stage: hygiene
+  image: rust:latest
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq jq
+    - rustup component add rustfmt clippy
+  script:
+    - cargo build --release --bin zeke
+    - export PATH="$PATH:$PWD/target/release"
+    - zeke workflow check --ci-mode --format json > hygiene-report.json || true
+    - zeke workflow check --ci-mode --format console
+    - |
+      if [ -f hygiene-report.json ]; then
+        ERROR_COUNT=$(jq '[.violations[] | select(.severity == "Error")] | length' hygiene-report.json || echo "0")
+        if [ "$ERROR_COUNT" -gt "0" ]; then
+          echo "❌ Found $ERROR_COUNT error-level hygiene violations"
+          exit 1
+        fi
+      fi
+    - echo "✅ Hygiene check passed"
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      junit: hygiene-report.json
+    paths:
+      - hygiene-report.json
+  only:
+    - merge_requests
+    - main
+    - develop

@@ -24,6 +24,7 @@ zeke-core = { path = "../zeke-core" }
 zeke-ast = { path = "../zeke-ast" }
 zeke-schema = { path = "../zeke-schema" }
 zeke-search = { path = "../zeke-search" }
+zeke-hygiene = { path = "../zeke-hygiene" }
 
 # CLI
 clap.workspace = true
