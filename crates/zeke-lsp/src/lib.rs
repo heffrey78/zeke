@@ -9,6 +9,12 @@ pub mod analyzer;
 pub mod workspace;
 pub mod config;
 pub mod error;
+pub mod debouncer;
+pub mod incremental;
+pub mod memory;
+pub mod metrics;
+pub mod load_balancer;
+pub mod file_watcher;
 
 pub use error::{Error, Result};
 pub use server::ZekeLspServer;
