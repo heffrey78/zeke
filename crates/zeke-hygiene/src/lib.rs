@@ -53,6 +53,8 @@ pub mod rules;
 pub mod analyzer;
 pub mod detector;
 pub mod violations;
+pub mod config;
+pub mod config_manager;
 
 // Re-export core Zeke types
 pub use zeke_core::{Error, Result, ResultExt};
@@ -65,6 +67,11 @@ pub use violations::RuleSeverity;
 pub use analyzer::{HygieneAnalyzer, AnalysisContext};
 pub use detector::{PatternDetector, DetectionResult};
 pub use violations::{HygieneViolation, ViolationReport, ViolationFormatter};
+pub use config::{
+    HygieneConfig, GlobalHygieneSettings, RuleConfig, PatternConfig,
+    LanguageConfig, OverrideConfig, FileConfig, RuleOverride,
+};
+pub use config_manager::{HygieneConfigManager, ConfigSnapshot};
 
 /// Convenience function to start hygiene checking
 ///

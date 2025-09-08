@@ -4,11 +4,12 @@
 //! for code hygiene issues detected by the pattern engine.
 
 use serde::{Deserialize, Serialize};
+use schemars::JsonSchema;
 use std::fmt;
 use crate::patterns::PatternMatch;
 
 /// Severity levels for hygiene violations
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
 pub enum RuleSeverity {
     /// Informational - does not block builds
     Info,

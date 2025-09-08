@@ -34,6 +34,10 @@ regex = "1.0"
 # Validation (for pattern matching)
 validator = { version = "0.18", features = ["derive"] }
 
+# Configuration schema support
+schemars = "0.8"
+toml = "0.8"
+
 [dev-dependencies]
 proptest.workspace = true
 tempfile.workspace = true
