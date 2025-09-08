@@ -1,0 +1,54 @@
+[package]
+name = "zeke-lsp"
+version = "0.1.0"
+edition = "2021"
+description = "Language Server Protocol implementation for Zeke hygiene checking"
+authors = ["Zeke Team"]
+license = "MIT"
+
+[[bin]]
+name = "zeke-lsp"
+path = "src/main.rs"
+
+[dependencies]
+# LSP implementation
+tower-lsp = "0.20"
+tokio = { version = "1.0", features = ["full"] }
+
+# Core Zeke dependencies
+zeke-hygiene = { path = "../zeke-hygiene" }
+zeke-config = { path = "../zeke-config" }
+zeke-ast = { path = "../zeke-ast" }
+
+# Async and concurrency
+futures = "0.3"
+tokio-util = "0.7"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Error handling
+anyhow = "1.0"
+thiserror = "1.0"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# File system watching
+notify = "6.0"
+
+# Text processing
+ropey = "1.6"
+url = "2.4"
+
+# Configuration
+toml = "0.8"
+
+# File system traversal
+walkdir = "2.4"
+
+[dev-dependencies]
+tokio-test = "0.4"
+tempfile = "3.8"
