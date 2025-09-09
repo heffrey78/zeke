@@ -57,6 +57,7 @@ pub mod detector;
 pub mod violations;
 pub mod config;
 pub mod config_manager;
+pub mod examples;
 
 // Re-export core Zeke types
 pub use zeke_core::{Error, Result, ResultExt};
@@ -71,6 +72,10 @@ pub use analyzer_interface::{
     Analyzer, AnalyzerRegistry, AnalysisResult,
     AnalyzerContext, AnalyzerConfig, AnalyzerCapabilities, AnalyzerId, ViolationSeverity,
     Violation, AnalysisMetrics, RegistryStats,
+};
+pub use examples::{
+    SimpleAnalyzer, NamingAnalyzer, ComplexityAnalyzer, SecurityAnalyzer,
+    ComplexityThresholds, SecurityPatterns
 };
 pub use analyzer_validator::{AnalyzerValidator, AnalyzerValidationBuilder, validate_with_analyzers};
 pub use detector::{PatternDetector, DetectionResult};
