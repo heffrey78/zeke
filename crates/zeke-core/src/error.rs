@@ -63,6 +63,9 @@ pub enum Error {
         message: String,
         location: Option<crate::types::SourceLocation>,
     },
+    
+    #[error("Other error: {0}")]
+    Other(#[from] anyhow::Error),
 }
 
 /// Result type alias for Zeke operations

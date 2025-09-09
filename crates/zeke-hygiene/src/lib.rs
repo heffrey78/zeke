@@ -59,6 +59,7 @@ pub mod config;
 pub mod config_manager;
 pub mod examples;
 pub mod naming;
+pub mod ast_analysis;
 
 // Re-export core Zeke types
 pub use zeke_core::{Error, Result, ResultExt};
@@ -91,6 +92,10 @@ pub use config::{
     LanguageConfig, OverrideConfig, FileConfig, RuleOverride,
 };
 pub use config_manager::{HygieneConfigManager, ConfigSnapshot};
+pub use ast_analysis::{
+    AstAnalysisEngine, AstAnalysisEngineFactory, AstQuery, QueryResult, QueryMetrics,
+    DependencyGraph, DependencyReference, NodeContext, AstCache,
+};
 
 /// Convenience function to start hygiene checking
 ///
