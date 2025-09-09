@@ -24,7 +24,7 @@
 //! ```rust
 //! use zeke_hygiene::{PatternDetector, ForbiddenPattern};
 //!
-//! let detector = PatternDetector::new()
+//! let mut detector = PatternDetector::new()
 //!     .add_pattern(ForbiddenPattern::suffix("_new"))
 //!     .add_pattern(ForbiddenPattern::prefix("debug_"));
 //!
@@ -51,6 +51,8 @@
 pub mod patterns;
 pub mod rules;
 pub mod analyzer;
+pub mod analyzer_interface;
+pub mod analyzer_validator;
 pub mod detector;
 pub mod violations;
 pub mod config;
@@ -65,6 +67,12 @@ pub use patterns::{ForbiddenPattern, PatternType, PatternMatch};
 pub use rules::{HygieneRules, HygieneRule};
 pub use violations::RuleSeverity;
 pub use analyzer::{HygieneAnalyzer, AnalysisContext};
+pub use analyzer_interface::{
+    Analyzer, AnalyzerRegistry, AnalysisResult,
+    AnalyzerContext, AnalyzerConfig, AnalyzerCapabilities, AnalyzerId, ViolationSeverity,
+    Violation, AnalysisMetrics, RegistryStats,
+};
+pub use analyzer_validator::{AnalyzerValidator, AnalyzerValidationBuilder, validate_with_analyzers};
 pub use detector::{PatternDetector, DetectionResult};
 pub use violations::{HygieneViolation, ViolationReport, ViolationFormatter};
 pub use config::{
@@ -143,7 +151,7 @@ impl HygieneCheck {
     /// Perform the hygiene validation
     pub fn validate(self) -> Result<()> {
         let rules = self.rules.unwrap_or_default();
-        let detector = PatternDetector::from_rules(&rules);
+        let mut detector = PatternDetector::from_rules(&rules);
 
         // If we have context, do AST-based analysis
         if let Some(context) = self.context {

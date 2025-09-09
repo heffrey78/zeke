@@ -5,6 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::fmt;
+use regex::Regex;
 
 /// Types of patterns that can be detected
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -93,6 +94,16 @@ impl ForbiddenPattern {
         }
     }
 
+    /// Create a new forbidden pattern with specified type
+    pub fn new(pattern_type: PatternType, pattern: String, description: String) -> Self {
+        Self {
+            pattern,
+            pattern_type,
+            description,
+            suggestion: None,
+        }
+    }
+
     /// Check if the given identifier matches this pattern
     pub fn matches(&self, identifier: &str) -> bool {
         match self.pattern_type {
@@ -100,8 +111,15 @@ impl ForbiddenPattern {
             PatternType::ForbiddenPrefix => identifier.starts_with(&self.pattern),
             PatternType::ExactMatch => identifier == self.pattern,
             PatternType::Regex => {
-                // For now, treat as simple contains - full regex support in future
-                identifier.contains(&self.pattern)
+                // Use actual regex matching
+                match Regex::new(&self.pattern) {
+                    Ok(regex) => regex.is_match(identifier),
+                    Err(_) => {
+                        // Fallback to simple contains for invalid regex
+                        tracing::warn!("Invalid regex pattern: {}", self.pattern);
+                        identifier.contains(&self.pattern)
+                    }
+                }
             }
         }
     }

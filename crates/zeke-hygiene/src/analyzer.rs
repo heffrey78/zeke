@@ -7,7 +7,7 @@ use crate::{Result, Error};
 use crate::rules::{HygieneRules, HygieneRule};
 use crate::detector::PatternDetector;
 use crate::violations::{HygieneViolation, ViolationReport};
-use zeke_ast::{language::Language, parser::Parser};
+use zeke_ast::{language::Language, parser::{Parser, ParserFactory, LanguageParser}};
 use std::path::Path;
 
 /// Context for hygiene analysis
@@ -51,7 +51,7 @@ pub struct HygieneAnalyzer {
     /// Rules to apply
     rules: HygieneRules,
     /// AST parser (optional - falls back to simple parsing if not available)
-    parser: Option<Parser>,
+    parser: Option<Box<dyn Parser>>,
 }
 
 impl HygieneAnalyzer {
@@ -84,7 +84,14 @@ impl HygieneAnalyzer {
     /// Attempts to initialize Tree-sitter parser. If not fully implemented,
     /// logs a warning and continues with simple identifier parsing.
     pub fn init_parser(&mut self) -> Result<()> {
-        match Parser::new(self.context.language.clone()) {
+        let language_parser = match self.context.language {
+            Language::Rust => LanguageParser::Rust,
+            Language::TypeScript => LanguageParser::TypeScript,
+            Language::JavaScript => LanguageParser::JavaScript,
+            Language::Python => LanguageParser::Python,
+        };
+        
+        match ParserFactory::create_parser(language_parser) {
             Ok(parser) => {
                 self.parser = Some(parser);
                 tracing::debug!("AST parser initialized for {:?}", self.context.language);
@@ -117,8 +124,8 @@ impl HygieneAnalyzer {
         };
 
         for rule in applicable_rules {
-            let detector = PatternDetector::from_rule(rule);
-            let violations = self.analyze_identifiers_with_rule(&identifiers, rule, &detector);
+            let mut detector = PatternDetector::from_rule(rule);
+            let violations = self.analyze_identifiers_with_rule(&identifiers, rule, &mut detector);
             all_violations.extend(violations);
         }
 
@@ -156,6 +163,10 @@ impl HygieneAnalyzer {
             Language::TypeScript | Language::JavaScript => {
                 // Extract function names, variable names, etc.
                 self.extract_js_ts_identifiers(code, &mut identifiers);
+            }
+            Language::Python => {
+                // Extract Python function names, class names, etc.
+                self.extract_python_identifiers(code, &mut identifiers);
             }
         }
 
@@ -220,6 +231,18 @@ impl HygieneAnalyzer {
         }
     }
 
+    /// Extract Python identifiers (basic implementation)
+    fn extract_python_identifiers(&self, code: &str, identifiers: &mut Vec<String>) {
+        for line in code.lines() {
+            if let Some(func_match) = self.extract_python_function_name(line) {
+                identifiers.push(func_match);
+            }
+            if let Some(class_match) = self.extract_python_class_name(line) {
+                identifiers.push(class_match);
+            }
+        }
+    }
+
     /// Extract function name from JavaScript/TypeScript function definition
     fn extract_js_function_name(&self, line: &str) -> Option<String> {
         let line = line.trim();
@@ -247,12 +270,49 @@ impl HygieneAnalyzer {
         None
     }
 
+    /// Extract function name from Python function definition
+    fn extract_python_function_name(&self, line: &str) -> Option<String> {
+        let line = line.trim();
+        
+        // def function_name( or def function_name():
+        if line.starts_with("def ") {
+            let after_def = line.split("def ").nth(1)?;
+            let before_paren = after_def.split('(').next()?;
+            let name = before_paren.trim();
+            if !name.is_empty() && is_valid_identifier(name) {
+                return Some(name.to_string());
+            }
+        }
+        
+        None
+    }
+
+    /// Extract class name from Python class definition
+    fn extract_python_class_name(&self, line: &str) -> Option<String> {
+        let line = line.trim();
+        
+        // class ClassName: or class ClassName(
+        if line.starts_with("class ") {
+            let after_class = line.split("class ").nth(1)?;
+            let name_end = after_class
+                .find(|c: char| c == ':' || c == '(' || c.is_whitespace())
+                .unwrap_or(after_class.len());
+            
+            let name = &after_class[..name_end].trim();
+            if !name.is_empty() && is_valid_identifier(name) {
+                return Some(name.to_string());
+            }
+        }
+        
+        None
+    }
+
     /// Analyze identifiers with a specific rule
     fn analyze_identifiers_with_rule(
         &self,
         identifiers: &[String],
         rule: &HygieneRule,
-        detector: &PatternDetector,
+        detector: &mut PatternDetector,
     ) -> Vec<HygieneViolation> {
         let mut violations = Vec::new();
         

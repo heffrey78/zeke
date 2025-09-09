@@ -4,6 +4,7 @@
 //! identifiers and code for violations of hygiene rules.
 
 use std::collections::HashMap;
+use regex::Regex;
 use crate::patterns::{ForbiddenPattern, PatternMatch, PatternType};
 use crate::rules::{HygieneRules, HygieneRule};
 use crate::violations::{HygieneViolation, ViolationReport, RuleSeverity};
@@ -69,9 +70,8 @@ impl DetectionResult {
 pub struct PatternDetector {
     /// Patterns to check for
     patterns: Vec<ForbiddenPattern>,
-    /// Cache for compiled regex patterns (if we add regex support)
-    #[allow(dead_code)]
-    regex_cache: HashMap<String, bool>,
+    /// Cache for compiled regex patterns
+    regex_cache: HashMap<String, Regex>,
 }
 
 impl PatternDetector {
@@ -116,17 +116,19 @@ impl PatternDetector {
     }
 
     /// Scan a single identifier for pattern violations
-    pub fn scan_identifier(&self, identifier: &str) -> Vec<HygieneViolation> {
+    pub fn scan_identifier(&mut self, identifier: &str) -> Vec<HygieneViolation> {
         let mut violations = Vec::new();
         
-        for pattern in &self.patterns {
+        // Clone patterns to avoid borrowing conflicts
+        let patterns = self.patterns.clone();
+        for pattern in patterns {
             if pattern.matches(identifier) {
                 let pattern_match = PatternMatch::new(
                     pattern.clone(),
                     identifier.to_string(),
-                    self.extract_matched_text(identifier, pattern),
-                    self.find_match_start(identifier, pattern),
-                    self.find_match_end(identifier, pattern),
+                    self.extract_matched_text(identifier, &pattern),
+                    self.find_match_start(identifier, &pattern),
+                    self.find_match_end(identifier, &pattern),
                 );
                 
                 let violation = HygieneViolation::from_pattern_match(
@@ -143,7 +145,7 @@ impl PatternDetector {
     }
 
     /// Scan multiple identifiers
-    pub fn scan_identifiers(&self, identifiers: &[String]) -> ViolationReport {
+    pub fn scan_identifiers(&mut self, identifiers: &[String]) -> ViolationReport {
         let mut report = ViolationReport::new();
         
         for identifier in identifiers {
@@ -155,17 +157,19 @@ impl PatternDetector {
     }
 
     /// Get detailed detection result for an identifier
-    pub fn detect_patterns(&self, identifier: &str) -> DetectionResult {
+    pub fn detect_patterns(&mut self, identifier: &str) -> DetectionResult {
         let mut result = DetectionResult::new(identifier.to_string());
         
-        for pattern in &self.patterns {
+        // Clone patterns to avoid borrowing conflicts
+        let patterns = self.patterns.clone();
+        for pattern in patterns {
             if pattern.matches(identifier) {
                 let pattern_match = PatternMatch::new(
                     pattern.clone(),
                     identifier.to_string(),
-                    self.extract_matched_text(identifier, pattern),
-                    self.find_match_start(identifier, pattern),
-                    self.find_match_end(identifier, pattern),
+                    self.extract_matched_text(identifier, &pattern),
+                    self.find_match_start(identifier, &pattern),
+                    self.find_match_end(identifier, &pattern),
                 );
                 
                 result.add_match(pattern_match);
@@ -194,7 +198,7 @@ impl PatternDetector {
     }
 
     /// Extract the matched text from the identifier
-    fn extract_matched_text(&self, identifier: &str, pattern: &ForbiddenPattern) -> String {
+    fn extract_matched_text(&mut self, identifier: &str, pattern: &ForbiddenPattern) -> String {
         match pattern.pattern_type {
             PatternType::ForbiddenSuffix => {
                 if identifier.ends_with(&pattern.pattern) {
@@ -218,14 +222,19 @@ impl PatternDetector {
                 }
             }
             PatternType::Regex => {
-                // For now, just return the pattern - full regex support later
-                pattern.pattern.clone()
+                if let Some(regex) = self.get_cached_regex(&pattern.pattern) {
+                    regex.find(identifier)
+                        .map(|m| m.as_str().to_string())
+                        .unwrap_or_else(|| pattern.pattern.clone())
+                } else {
+                    pattern.pattern.clone()
+                }
             }
         }
     }
 
     /// Find the start position of a match
-    fn find_match_start(&self, identifier: &str, pattern: &ForbiddenPattern) -> Option<usize> {
+    fn find_match_start(&mut self, identifier: &str, pattern: &ForbiddenPattern) -> Option<usize> {
         match pattern.pattern_type {
             PatternType::ForbiddenPrefix => Some(0),
             PatternType::ForbiddenSuffix => {
@@ -242,12 +251,14 @@ impl PatternDetector {
                     None
                 }
             }
-            PatternType::Regex => None, // TODO: Implement regex position finding
+            PatternType::Regex => {
+                self.get_regex_match_start(identifier, &pattern.pattern)
+            }
         }
     }
 
     /// Find the end position of a match
-    fn find_match_end(&self, identifier: &str, pattern: &ForbiddenPattern) -> Option<usize> {
+    fn find_match_end(&mut self, identifier: &str, pattern: &ForbiddenPattern) -> Option<usize> {
         match pattern.pattern_type {
             PatternType::ForbiddenPrefix => {
                 if identifier.starts_with(&pattern.pattern) {
@@ -270,8 +281,39 @@ impl PatternDetector {
                     None
                 }
             }
-            PatternType::Regex => None, // TODO: Implement regex position finding
+            PatternType::Regex => {
+                self.get_regex_match_end(identifier, &pattern.pattern)
+            }
         }
+    }
+
+    /// Get or compile a regex pattern from cache
+    fn get_cached_regex(&mut self, pattern: &str) -> Option<&Regex> {
+        if !self.regex_cache.contains_key(pattern) {
+            match Regex::new(pattern) {
+                Ok(regex) => {
+                    self.regex_cache.insert(pattern.to_string(), regex);
+                }
+                Err(_) => {
+                    // Invalid regex pattern - log and skip
+                    tracing::warn!("Invalid regex pattern: {}", pattern);
+                    return None;
+                }
+            }
+        }
+        self.regex_cache.get(pattern)
+    }
+
+    /// Find regex match start position
+    fn get_regex_match_start(&mut self, identifier: &str, pattern: &str) -> Option<usize> {
+        let regex = self.get_cached_regex(pattern)?;
+        regex.find(identifier).map(|m| m.start())
+    }
+
+    /// Find regex match end position  
+    fn get_regex_match_end(&mut self, identifier: &str, pattern: &str) -> Option<usize> {
+        let regex = self.get_cached_regex(pattern)?;
+        regex.find(identifier).map(|m| m.end())
     }
 }
 
@@ -342,7 +384,7 @@ mod tests {
 
     #[test]
     fn test_identifier_scanning() {
-        let detector = PatternDetector::new()
+        let mut detector = PatternDetector::new()
             .add_pattern(ForbiddenPattern::suffix("_new"));
 
         let violations = detector.scan_identifier("my_function_new");
@@ -352,7 +394,7 @@ mod tests {
 
     #[test]
     fn test_multiple_pattern_matches() {
-        let detector = PatternDetector::new()
+        let mut detector = PatternDetector::new()
             .add_pattern(ForbiddenPattern::suffix("_new"))
             .add_pattern(ForbiddenPattern::prefix("debug_"));
 
@@ -362,7 +404,7 @@ mod tests {
 
     #[test]
     fn test_no_matches() {
-        let detector = PatternDetector::new()
+        let mut detector = PatternDetector::new()
             .add_pattern(ForbiddenPattern::suffix("_new"));
 
         let violations = detector.scan_identifier("clean_function_name");
@@ -371,7 +413,7 @@ mod tests {
 
     #[test]
     fn test_detection_result() {
-        let detector = PatternDetector::new()
+        let mut detector = PatternDetector::new()
             .add_pattern(ForbiddenPattern::suffix("_new"));
 
         let result = detector.detect_patterns("function_new");
@@ -383,7 +425,7 @@ mod tests {
 
     #[test]
     fn test_match_positions() {
-        let detector = PatternDetector::new()
+        let mut detector = PatternDetector::new()
             .add_pattern(ForbiddenPattern::suffix("_new"));
 
         let result = detector.detect_patterns("my_function_new");
@@ -397,7 +439,7 @@ mod tests {
     #[test]
     fn test_detector_from_rules() {
         let rules = HygieneRules::with_defaults();
-        let detector = PatternDetector::from_rules(&rules);
+        let mut detector = PatternDetector::from_rules(&rules);
         
         assert!(!detector.is_empty());
         
@@ -422,7 +464,7 @@ mod tests {
 
     #[test]
     fn test_builder_pattern() {
-        let detector = PatternDetectorBuilder::new()
+        let mut detector = PatternDetectorBuilder::new()
             .forbidden_suffix("_new")
             .forbidden_prefix("debug_")
             .pattern(ForbiddenPattern::exact("forbidden", "Test"))
@@ -442,7 +484,7 @@ mod tests {
 
     #[test]
     fn test_multiple_identifiers_scanning() {
-        let detector = PatternDetector::new()
+        let mut detector = PatternDetector::new()
             .add_pattern(ForbiddenPattern::suffix("_new"));
 
         let identifiers = vec![
@@ -460,7 +502,7 @@ mod tests {
 
     #[test]
     fn test_violation_conversion() {
-        let detector = PatternDetector::new()
+        let mut detector = PatternDetector::new()
             .add_pattern(ForbiddenPattern::suffix("_new"));
 
         let result = detector.detect_patterns("function_new");
@@ -469,5 +511,41 @@ mod tests {
         assert_eq!(violations.len(), 1);
         assert_eq!(violations[0].rule_name, "test_rule");
         assert_eq!(violations[0].severity, RuleSeverity::Error);
+    }
+
+    #[test]
+    fn test_regex_pattern_position_finding() {
+        use crate::patterns::PatternType;
+        
+        let mut detector = PatternDetector::new()
+            .add_pattern(ForbiddenPattern::new(
+                PatternType::Regex,
+                r"test\d+".to_string(), // Matches "test" followed by digits
+                "No test digits allowed".to_string(),
+            ));
+
+        // Test regex pattern matching and position finding
+        let result = detector.detect_patterns("my_test123_function");
+        assert_eq!(result.matches.len(), 1);
+        
+        let pattern_match = &result.matches[0];
+        assert_eq!(pattern_match.matched_text, "test123"); // Should extract the matched portion
+        assert_eq!(pattern_match.start_pos, Some(3)); // Position of "test123" in "my_test123_function"
+        assert_eq!(pattern_match.end_pos, Some(10)); // End position
+        
+        // Test with no match
+        let no_match_result = detector.detect_patterns("clean_function_name");
+        assert_eq!(no_match_result.matches.len(), 0);
+        
+        // Test regex compilation error handling
+        let mut bad_detector = PatternDetector::new()
+            .add_pattern(ForbiddenPattern::new(
+                PatternType::Regex,
+                r"[invalid regex(".to_string(), // Invalid regex
+                "Bad regex".to_string(),
+            ));
+            
+        let bad_result = bad_detector.detect_patterns("any_string");
+        assert_eq!(bad_result.matches.len(), 0); // Should handle gracefully
     }
 }

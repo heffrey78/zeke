@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::fs;
 use std::sync::{Arc, RwLock};
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 
 /// Configuration manager for hygiene rules
 pub struct HygieneConfigManager {
@@ -49,13 +49,20 @@ pub struct ConfigSnapshot {
 
 impl ConfigSnapshot {
     /// Get a read-only view of the configuration
-    pub fn get_config(&self) -> HygieneConfig {
-        self.config.read().unwrap().clone()
+    pub fn get_config(&self) -> Result<HygieneConfig> {
+        self.config.read()
+            .map_err(|e| Error::System {
+                message: format!("Failed to acquire config read lock: {}", e),
+            })
+            .map(|guard| guard.clone())
     }
 
     /// Build HygieneRules from the snapshot
     pub fn build_hygiene_rules(&self) -> Result<HygieneRules> {
-        let config = self.config.read().unwrap();
+        let config = self.config.read()
+            .map_err(|e| Error::System {
+                message: format!("Failed to acquire config read lock: {}", e),
+            })?;
         let mut rules = HygieneRules::new();
 
         // Apply global settings
@@ -186,7 +193,10 @@ impl HygieneConfigManager {
         }
 
         // Store the final merged configuration
-        *self.config.write().unwrap() = merged_config;
+        *self.config.write()
+            .map_err(|e| Error::System {
+                message: format!("Failed to acquire config write lock: {}", e),
+            })? = merged_config;
         Ok(())
     }
 
@@ -342,7 +352,10 @@ impl HygieneConfigManager {
 
     /// Convert configuration to HygieneRules for use with the hygiene engine
     pub fn build_hygiene_rules(&self) -> Result<HygieneRules> {
-        let config = self.config.read().unwrap();
+        let config = self.config.read()
+            .map_err(|e| Error::System {
+                message: format!("Failed to acquire config read lock: {}", e),
+            })?;
         let mut rules = HygieneRules::new();
 
         // Apply global settings
@@ -390,14 +403,21 @@ impl HygieneConfigManager {
     }
 
     /// Get the current configuration (read-only)
-    pub fn get_config(&self) -> HygieneConfig {
-        self.config.read().unwrap().clone()
+    pub fn get_config(&self) -> Result<HygieneConfig> {
+        self.config.read()
+            .map_err(|e| Error::System {
+                message: format!("Failed to acquire config read lock: {}", e),
+            })
+            .map(|guard| guard.clone())
     }
 
     /// Save the current configuration to the primary config file
     pub fn save_config(&self) -> Result<()> {
         if let Some(primary_path) = self.config_paths.first() {
-            let config = self.config.read().unwrap();
+            let config = self.config.read()
+                .map_err(|e| Error::System {
+                    message: format!("Failed to acquire config read lock: {}", e),
+                })?;
             let content = toml::to_string_pretty(&*config)
                 .map_err(|e| Error::System { 
                     message: format!("Failed to serialize config: {}", e)
@@ -482,7 +502,10 @@ impl HygieneConfigManager {
     /// Dynamically add a rule at runtime
     pub fn add_runtime_rule(&mut self, rule_id: String, rule_config: RuleConfig) -> Result<()> {
         {
-            let mut config = self.config.write().unwrap();
+            let mut config = self.config.write()
+                .map_err(|e| Error::System {
+                    message: format!("Failed to acquire config write lock: {}", e),
+                })?;
             config.rules.insert(rule_id.clone(), rule_config);
         }
         
@@ -493,7 +516,10 @@ impl HygieneConfigManager {
     /// Dynamically remove a rule at runtime
     pub fn remove_runtime_rule(&mut self, rule_id: &str) -> Result<Option<RuleConfig>> {
         let removed = {
-            let mut config = self.config.write().unwrap();
+            let mut config = self.config.write()
+                .map_err(|e| Error::System {
+                    message: format!("Failed to acquire config write lock: {}", e),
+                })?;
             config.rules.remove(rule_id)
         };
         
@@ -507,7 +533,10 @@ impl HygieneConfigManager {
     /// Update a rule's configuration at runtime
     pub fn update_runtime_rule(&mut self, rule_id: String, rule_config: RuleConfig) -> Result<()> {
         {
-            let mut config = self.config.write().unwrap();
+            let mut config = self.config.write()
+                .map_err(|e| Error::System {
+                    message: format!("Failed to acquire config write lock: {}", e),
+                })?;
             config.rules.insert(rule_id.clone(), rule_config);
         }
         
@@ -516,14 +545,20 @@ impl HygieneConfigManager {
     }
 
     /// Get list of all rule IDs
-    pub fn list_rule_ids(&self) -> Vec<String> {
-        let config = self.config.read().unwrap();
-        config.rules.keys().cloned().collect()
+    pub fn list_rule_ids(&self) -> Result<Vec<String>> {
+        let config = self.config.read()
+            .map_err(|e| Error::System {
+                message: format!("Failed to acquire config read lock: {}", e),
+            })?;
+        Ok(config.rules.keys().cloned().collect())
     }
 
     /// Export current configuration to string (TOML format)
     pub fn export_config_toml(&self) -> Result<String> {
-        let config = self.config.read().unwrap();
+        let config = self.config.read()
+            .map_err(|e| Error::System {
+                message: format!("Failed to acquire config read lock: {}", e),
+            })?;
         toml::to_string_pretty(&*config)
             .map_err(|e| Error::System { 
                 message: format!("Failed to export config as TOML: {}", e)
@@ -532,7 +567,10 @@ impl HygieneConfigManager {
 
     /// Export current configuration to string (JSON format)
     pub fn export_config_json(&self) -> Result<String> {
-        let config = self.config.read().unwrap();
+        let config = self.config.read()
+            .map_err(|e| Error::System {
+                message: format!("Failed to acquire config read lock: {}", e),
+            })?;
         serde_json::to_string_pretty(&*config)
             .map_err(|e| Error::System { 
                 message: format!("Failed to export config as JSON: {}", e)
@@ -667,11 +705,12 @@ impl Default for HygieneConfigManager {
 mod tests {
     use super::*;
     use tempfile::TempDir;
+    use std::time::Duration;
 
     #[test]
     fn test_config_manager_creation() {
         let manager = HygieneConfigManager::new();
-        let config = manager.get_config();
+        let config = manager.get_config().unwrap();
         
         assert!(config.global.enabled);
         assert_eq!(config.global.default_severity, RuleSeverity::Warning);
@@ -707,7 +746,7 @@ exclude = ["**/target/**"]
             .add_config_path(&config_path);
         
         manager.load_config().unwrap();
-        let config = manager.get_config();
+        let config = manager.get_config().unwrap();
 
         assert!(config.global.enabled);
         assert_eq!(config.global.default_severity, RuleSeverity::Error);
@@ -786,7 +825,7 @@ reason = "Stricter rules for production project"
             .with_project("my_project");
         
         manager.load_config().unwrap();
-        let config = manager.get_config();
+        let config = manager.get_config().unwrap();
 
         // Check that project override was applied
         let project_override = config.overrides.project.get("my_project").unwrap();
@@ -817,7 +856,7 @@ reason = "Backend team uses different naming conventions"
             .with_team("backend_team");
         
         manager.load_config().unwrap();
-        let config = manager.get_config();
+        let config = manager.get_config().unwrap();
 
         let team_override = config.overrides.team.get("backend_team").unwrap();
         assert_eq!(team_override.enabled, Some(false));
@@ -858,7 +897,7 @@ max_violations = 100
             .with_environment("production");
         
         prod_manager.load_config().unwrap();
-        let prod_config = prod_manager.get_config();
+        let prod_config = prod_manager.get_config().unwrap();
         
         assert_eq!(prod_config.global.default_severity, RuleSeverity::Error);
         assert!(prod_config.global.fail_on_error);
@@ -870,7 +909,7 @@ max_violations = 100
             .with_environment("development");
         
         dev_manager.load_config().unwrap();
-        let dev_config = dev_manager.get_config();
+        let dev_config = dev_manager.get_config().unwrap();
         
         assert_eq!(dev_config.global.default_severity, RuleSeverity::Info);
         assert!(!dev_config.global.fail_on_error);
@@ -905,7 +944,7 @@ max_violations = 10
             .add_config_path(&override_config_path); // Higher priority
         
         manager.load_config().unwrap();
-        let config = manager.get_config();
+        let config = manager.get_config().unwrap();
 
         // Override config should take precedence
         assert_eq!(config.global.default_severity, RuleSeverity::Error);
@@ -930,7 +969,7 @@ max_violations = 10
             .add_config_path(&config_path);
         loaded_manager.load_config().unwrap();
 
-        let config = loaded_manager.get_config();
+        let config = loaded_manager.get_config().unwrap();
         assert!(!config.rules.is_empty());
         assert!(config.rules.contains_key("forbidden_suffixes"));
         assert!(config.rules.contains_key("forbidden_prefixes"));
@@ -957,7 +996,7 @@ severity = "Info"
             .enable_hot_reload(true);
         
         manager.load_config_with_caching().unwrap();
-        let config = manager.get_config();
+        let config = manager.get_config().unwrap();
         assert_eq!(config.global.default_severity, RuleSeverity::Warning);
 
         // Simulate file modification with a delay
@@ -978,7 +1017,7 @@ severity = "Error"
         let reloaded = manager.check_and_reload().unwrap();
         assert!(reloaded);
 
-        let config = manager.get_config();
+        let config = manager.get_config().unwrap();
         assert_eq!(config.global.default_severity, RuleSeverity::Error);
     }
 
@@ -1005,10 +1044,10 @@ severity = "Error"
         manager.add_runtime_rule("runtime_rule".to_string(), rule_config).unwrap();
 
         // Check rule was added
-        let rule_ids = manager.list_rule_ids();
+        let rule_ids = manager.list_rule_ids().unwrap();
         assert!(rule_ids.contains(&"runtime_rule".to_string()));
 
-        let config = manager.get_config();
+        let config = manager.get_config().unwrap();
         assert!(config.rules.contains_key("runtime_rule"));
 
         // Update the rule
@@ -1023,7 +1062,7 @@ severity = "Error"
 
         manager.update_runtime_rule("runtime_rule".to_string(), updated_rule_config).unwrap();
 
-        let config = manager.get_config();
+        let config = manager.get_config().unwrap();
         let rule = config.rules.get("runtime_rule").unwrap();
         assert!(!rule.enabled);
         assert_eq!(rule.severity, Some(RuleSeverity::Warning));
@@ -1032,7 +1071,7 @@ severity = "Error"
         let removed = manager.remove_runtime_rule("runtime_rule").unwrap();
         assert!(removed.is_some());
 
-        let rule_ids = manager.list_rule_ids();
+        let rule_ids = manager.list_rule_ids().unwrap();
         assert!(!rule_ids.contains(&"runtime_rule".to_string()));
     }
 
@@ -1050,7 +1089,7 @@ severity = "Error"
         assert_eq!(snapshot.project_name(), Some("test_project"));
         assert_eq!(snapshot.team_name(), Some("test_team"));
 
-        let config = snapshot.get_config();
+        let config = snapshot.get_config().unwrap();
         assert!(config.global.enabled);
 
         let rules = snapshot.build_hygiene_rules().unwrap();
@@ -1105,7 +1144,7 @@ default_severity = "Error"
         let reloaded = manager.check_and_reload().unwrap();
         assert!(!reloaded);
 
-        let config = manager.get_config();
+        let config = manager.get_config().unwrap();
         assert_eq!(config.global.default_severity, RuleSeverity::Warning); // Unchanged
     }
 }
