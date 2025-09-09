@@ -36,3 +36,33 @@ pub struct Metadata {
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
 }
+
+/// Source code location information for error reporting and AST nodes
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SourceLocation {
+    /// Line number (0-based)
+    pub line: usize,
+    /// Column number (0-based)
+    pub column: usize,
+    /// Byte offset in source
+    pub offset: usize,
+    /// Length of the problematic region
+    pub length: usize,
+}
+
+impl SourceLocation {
+    /// Create a new source location
+    pub fn new(line: usize, column: usize, offset: usize, length: usize) -> Self {
+        Self { line, column, offset, length }
+    }
+    
+    /// Create a point location (zero length)
+    pub fn point(line: usize, column: usize, offset: usize) -> Self {
+        Self::new(line, column, offset, 0)
+    }
+    
+    /// Get the end position
+    pub fn end_offset(&self) -> usize {
+        self.offset + self.length
+    }
+}

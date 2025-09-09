@@ -6,4 +6,5 @@ pub enum Language {
     Rust,
     TypeScript,
     JavaScript,
+    Python,
 }

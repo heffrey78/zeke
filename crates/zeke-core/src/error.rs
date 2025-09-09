@@ -45,6 +45,24 @@ pub enum Error {
         severity: String, // Will be enum once hygiene types are defined
         violations: Option<String>, // Will be proper violations once defined
     },
+    
+    #[error("Parser initialization failed for {language}: {reason}")]
+    ParserInitialization {
+        language: String,
+        reason: String,
+    },
+    
+    #[error("Unsupported language: {language} ({reason})")]
+    UnsupportedLanguage {
+        language: String,
+        reason: String,
+    },
+    
+    #[error("Parse error: {message}")]
+    ParseError {
+        message: String,
+        location: Option<crate::types::SourceLocation>,
+    },
 }
 
 /// Result type alias for Zeke operations

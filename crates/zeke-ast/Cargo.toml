@@ -12,10 +12,11 @@ keywords.workspace = true
 categories.workspace = true
 
 [features]
-default = ["rust", "typescript", "javascript"]
+default = ["rust", "typescript", "javascript", "python"]
 rust = ["tree-sitter-rust"]
 typescript = ["tree-sitter-typescript"]
 javascript = ["tree-sitter-javascript"]
+python = ["tree-sitter-python"]
 
 [dependencies]
 # Core
@@ -26,6 +27,7 @@ tree-sitter.workspace = true
 tree-sitter-rust = { workspace = true, optional = true }
 tree-sitter-typescript = { workspace = true, optional = true }
 tree-sitter-javascript = { workspace = true, optional = true }
+tree-sitter-python = { workspace = true, optional = true }
 
 # Utilities
 serde.workspace = true
