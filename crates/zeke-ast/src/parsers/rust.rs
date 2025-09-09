@@ -18,20 +18,14 @@ impl RustParser {
     pub fn new() -> Result<Self> {
         let mut parser = tree_sitter::Parser::new();
         
-        // Set the language to Rust
+        // Set the language to Rust using proper crate import
         #[cfg(feature = "rust")]
         {
-            extern "C" { 
-                fn tree_sitter_rust() -> tree_sitter::Language; 
-            }
-            
-            unsafe {
-                parser.set_language(tree_sitter_rust())
-                    .map_err(|e| crate::Error::ParserInitialization {
-                        language: "Rust".to_string(),
-                        reason: format!("Failed to set Tree-sitter language: {}", e),
-                    })?;
-            }
+            parser.set_language(tree_sitter_rust::language())
+                .map_err(|e| crate::Error::ParserInitialization {
+                    language: "Rust".to_string(),
+                    reason: format!("Failed to set Tree-sitter language: {}", e),
+                })?;
         }
         
         Ok(Self {

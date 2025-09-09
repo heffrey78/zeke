@@ -60,13 +60,14 @@ pub mod config_manager;
 pub mod examples;
 pub mod naming;
 pub mod ast_analysis;
+pub mod pattern_detection;
 
 // Re-export core Zeke types
 pub use zeke_core::{Error, Result, ResultExt};
 pub use zeke_ast::{language::Language, parser::Parser};
 
 // Re-export main types
-pub use patterns::{ForbiddenPattern, PatternType, PatternMatch};
+pub use patterns::{ForbiddenPattern, PatternType, PatternMatch as PatternDetection};
 pub use rules::{HygieneRules, HygieneRule};
 pub use violations::RuleSeverity;
 pub use analyzer::{HygieneAnalyzer, AnalysisContext};
@@ -95,6 +96,11 @@ pub use config_manager::{HygieneConfigManager, ConfigSnapshot};
 pub use ast_analysis::{
     AstAnalysisEngine, AstAnalysisEngineFactory, AstQuery, QueryResult, QueryMetrics,
     DependencyGraph, DependencyReference, NodeContext, AstCache,
+};
+pub use pattern_detection::{
+    PatternDetectionEngine, PatternDetectionEngineFactory, PatternDetectionConfig,
+    StructuralPattern, PatternMatch, PatternDetectionResult, PatternAnalysisMetrics,
+    ComplexityMetrics,
 };
 
 /// Convenience function to start hygiene checking

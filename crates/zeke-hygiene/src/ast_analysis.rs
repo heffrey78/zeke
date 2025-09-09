@@ -249,7 +249,7 @@ pub struct AstCacheEntry {
 }
 
 /// High-performance AST cache with LRU eviction
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct AstCache {
     /// Cache entries by file path
     entries: Arc<RwLock<HashMap<PathBuf, AstCacheEntry>>>,
@@ -378,7 +378,7 @@ impl AstCache {
 }
 
 /// Core AST analysis engine
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct AstAnalysisEngine {
     /// AST cache for performance
     cache: AstCache,

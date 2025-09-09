@@ -18,20 +18,14 @@ impl PythonParser {
     pub fn new() -> Result<Self> {
         let mut parser = tree_sitter::Parser::new();
         
-        // Set the language to Python
+        // Set the language to Python using proper crate import
         #[cfg(feature = "python")]
         {
-            extern "C" { 
-                fn tree_sitter_python() -> tree_sitter::Language; 
-            }
-            
-            unsafe {
-                parser.set_language(tree_sitter_python())
-                    .map_err(|e| crate::Error::ParserInitialization {
-                        language: "Python".to_string(),
-                        reason: format!("Failed to set Tree-sitter language: {}", e),
-                    })?;
-            }
+            parser.set_language(tree_sitter_python::language())
+                .map_err(|e| crate::Error::ParserInitialization {
+                    language: "Python".to_string(),
+                    reason: format!("Failed to set Tree-sitter language: {}", e),
+                })?;
         }
         
         Ok(Self {

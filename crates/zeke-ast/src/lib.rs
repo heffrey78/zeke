@@ -35,12 +35,12 @@
 //! - **JavaScript**: Full support via `tree-sitter-javascript`
 //! - **Python**: Full support via `tree-sitter-python`
 
-// Temporarily disabled due to feature flag issues - will be re-enabled after review
-// pub mod anchor;
-// pub mod anchor_token;
-// pub mod anchor_token_generator;
-// pub mod anchor_token_manager;
-// pub mod anchor_token_validator;
+// Testing if ALL anchor modules can be re-enabled
+pub mod anchor;
+pub mod anchor_token;
+pub mod anchor_token_generator;
+pub mod anchor_token_manager;
+pub mod anchor_token_validator;
 pub mod language;
 pub mod parser;
 pub mod parsers;
@@ -53,6 +53,10 @@ pub use parser::{
     LanguageParser, ParserFactory, AstTraversal, ParserCapabilities,
     ErrorSeverity,
 };
+
+// Re-export anchor token system
+pub use anchor_token_manager::AnchorTokenManager;
+pub use anchor_token_validator::ValidationSeverity;
 
 // Re-export core types
 pub use zeke_core::types::SourceLocation;

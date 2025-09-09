@@ -18,20 +18,14 @@ impl TypeScriptParser {
     pub fn new() -> Result<Self> {
         let mut parser = tree_sitter::Parser::new();
         
-        // Set the language to TypeScript
+        // Set the language to TypeScript using proper crate import
         #[cfg(feature = "typescript")]
         {
-            extern "C" { 
-                fn tree_sitter_typescript() -> tree_sitter::Language; 
-            }
-            
-            unsafe {
-                parser.set_language(tree_sitter_typescript())
-                    .map_err(|e| crate::Error::ParserInitialization {
-                        language: "TypeScript".to_string(),
-                        reason: format!("Failed to set Tree-sitter language: {}", e),
-                    })?;
-            }
+            parser.set_language(tree_sitter_typescript::language_typescript())
+                .map_err(|e| crate::Error::ParserInitialization {
+                    language: "TypeScript".to_string(),
+                    reason: format!("Failed to set Tree-sitter language: {}", e),
+                })?;
         }
         
         Ok(Self {

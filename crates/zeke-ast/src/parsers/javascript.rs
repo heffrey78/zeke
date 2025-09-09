@@ -18,20 +18,14 @@ impl JavaScriptParser {
     pub fn new() -> Result<Self> {
         let mut parser = tree_sitter::Parser::new();
         
-        // Set the language to JavaScript
+        // Set the language to JavaScript using proper crate import
         #[cfg(feature = "javascript")]
         {
-            extern "C" { 
-                fn tree_sitter_javascript() -> tree_sitter::Language; 
-            }
-            
-            unsafe {
-                parser.set_language(tree_sitter_javascript())
-                    .map_err(|e| crate::Error::ParserInitialization {
-                        language: "JavaScript".to_string(),
-                        reason: format!("Failed to set Tree-sitter language: {}", e),
-                    })?;
-            }
+            parser.set_language(tree_sitter_javascript::language())
+                .map_err(|e| crate::Error::ParserInitialization {
+                    language: "JavaScript".to_string(),
+                    reason: format!("Failed to set Tree-sitter language: {}", e),
+                })?;
         }
         
         Ok(Self {

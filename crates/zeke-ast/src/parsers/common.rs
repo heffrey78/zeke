@@ -32,11 +32,11 @@ pub fn tree_sitter_to_ast_node(node: Node, source: &str) -> AstNode {
         let child_node = tree_sitter_to_ast_node(child, source);
         
         if child.is_named() {
-            // Add as named child if it has a field name
-            // Note: field_name() is not available in tree-sitter 0.20
-            // We'll use the node kind as field name for now
+            // Add as both named child and regular child for full compatibility
+            // This ensures find_nodes_by_type works correctly
             if child.kind() != "ERROR" {
-                ast_node.add_named_child(child.kind(), child_node);
+                ast_node.add_named_child(child.kind(), child_node.clone());
+                ast_node.add_child(child_node);
             } else {
                 ast_node.add_child(child_node);
             }
@@ -237,10 +237,7 @@ fn count_nodes(node: Node) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tree_sitter::Language;
-
-    // Mock language for testing (would be replaced with actual language in real parsers)
-    extern "C" { fn tree_sitter_rust() -> Language; }
+    // Mock language for testing - no longer needed with proper crate imports
 
     #[test]
     fn test_performance_timer() {
