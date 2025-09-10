@@ -1,0 +1,309 @@
+{
+  "name": "zeke-hygiene",
+  "displayName": "Zeke - Code Hygiene Assistant",
+  "description": "Real-time code hygiene enforcement with zero tolerance for debugging artifacts and anti-patterns",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "categories": [
+    "Linters",
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "hygiene",
+    "code-quality",
+    "rust",
+    "typescript",
+    "javascript",
+    "python",
+    "lsp",
+    "real-time"
+  ],
+  "activationEvents": [
+    "onLanguage:rust",
+    "onLanguage:typescript", 
+    "onLanguage:javascript",
+    "onLanguage:python",
+    "onLanguage:typescriptreact",
+    "onLanguage:javascriptreact"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "rust",
+        "aliases": ["Rust"],
+        "extensions": [".rs"]
+      },
+      {
+        "id": "typescript",
+        "aliases": ["TypeScript"],
+        "extensions": [".ts"]
+      },
+      {
+        "id": "javascript", 
+        "aliases": ["JavaScript"],
+        "extensions": [".js"]
+      },
+      {
+        "id": "python",
+        "aliases": ["Python"],
+        "extensions": [".py"]
+      }
+    ],
+    "commands": [
+      {
+        "command": "zeke.analyzeWorkspace",
+        "title": "Analyze Entire Workspace",
+        "category": "Zeke"
+      },
+      {
+        "command": "zeke.analyzeCurrentFile",
+        "title": "Analyze Current File",
+        "category": "Zeke"
+      },
+      {
+        "command": "zeke.toggleRealTimeAnalysis",
+        "title": "Toggle Real-time Analysis",
+        "category": "Zeke"
+      },
+      {
+        "command": "zeke.showHygieneReport",
+        "title": "Show Hygiene Report",
+        "category": "Zeke"
+      },
+      {
+        "command": "zeke.restartServer",
+        "title": "Restart Zeke Server",
+        "category": "Zeke"
+      },
+      {
+        "command": "zeke.clearDiagnostics",
+        "title": "Clear All Diagnostics",
+        "category": "Zeke"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "zeke.analyzeCurrentFile",
+          "when": "resourceExtname == .rs || resourceExtname == .ts || resourceExtname == .js || resourceExtname == .py",
+          "group": "zeke"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "zeke.analyzeCurrentFile",
+          "when": "editorLangId == rust || editorLangId == typescript || editorLangId == javascript || editorLangId == python",
+          "group": "zeke"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "zeke.analyzeWorkspace"
+        },
+        {
+          "command": "zeke.analyzeCurrentFile"
+        },
+        {
+          "command": "zeke.toggleRealTimeAnalysis"
+        },
+        {
+          "command": "zeke.showHygieneReport"
+        },
+        {
+          "command": "zeke.restartServer"
+        },
+        {
+          "command": "zeke.clearDiagnostics"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Zeke Hygiene",
+      "properties": {
+        "zeke.realTimeAnalysis": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable real-time hygiene analysis as you type",
+          "scope": "window"
+        },
+        "zeke.serverPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to Zeke LSP server executable (auto-detected if empty)",
+          "scope": "machine"
+        },
+        "zeke.maxFileSize": {
+          "type": "number",
+          "default": 1048576,
+          "minimum": 1024,
+          "maximum": 10485760,
+          "description": "Maximum file size for analysis (1KB - 10MB)",
+          "scope": "window"
+        },
+        "zeke.analysisTimeout": {
+          "type": "number",
+          "default": 5000,
+          "minimum": 1000,
+          "maximum": 30000,
+          "description": "Timeout for analysis requests in milliseconds (1s - 30s)",
+          "scope": "window"
+        },
+        "zeke.strictMode": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable strict zero-tolerance hygiene enforcement",
+          "scope": "resource"
+        },
+        "zeke.excludePatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": ["**/node_modules/**", "**/target/**", "**/.git/**", "**/dist/**", "**/build/**"],
+          "description": "Glob patterns for files/directories to exclude from analysis",
+          "scope": "resource"
+        },
+        "zeke.enabledLanguages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["rust", "typescript", "javascript", "python", "typescriptreact", "javascriptreact"]
+          },
+          "default": ["rust", "typescript", "javascript", "python"],
+          "description": "Programming languages to analyze",
+          "scope": "window"
+        },
+        "zeke.showStatusBar": {
+          "type": "boolean", 
+          "default": true,
+          "description": "Show Zeke status and violation count in the status bar",
+          "scope": "window"
+        },
+        "zeke.logLevel": {
+          "type": "string",
+          "enum": ["error", "warn", "info", "debug"],
+          "default": "info",
+          "description": "Log level for Zeke extension output",
+          "scope": "window"
+        },
+        "zeke.diagnostics.showInProblems": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show hygiene violations in VS Code Problems panel",
+          "scope": "window"
+        },
+        "zeke.diagnostics.severity": {
+          "type": "string",
+          "enum": ["error", "warning", "info", "hint"],
+          "default": "warning",
+          "description": "Default severity level for hygiene violations",
+          "scope": "resource"
+        },
+        "zeke.diagnostics.debounceMs": {
+          "type": "number",
+          "default": 500,
+          "minimum": 100,
+          "maximum": 2000,
+          "description": "Debounce time for real-time analysis (ms)",
+          "scope": "window"
+        },
+        "zeke.patterns.forbiddenSuffixes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": ["_new", "_old", "_temp", "_test", "_debug", "_tmp", "_fixed", "_backup"],
+          "description": "Forbidden method/variable name suffixes",
+          "scope": "resource"
+        },
+        "zeke.patterns.forbiddenPrefixes": {
+          "type": "array", 
+          "items": {
+            "type": "string"
+          },
+          "default": ["test_", "debug_", "tmp_", "temp_"],
+          "description": "Forbidden method/variable name prefixes",
+          "scope": "resource"
+        },
+        "zeke.anchor.validateTokens": {
+          "type": "boolean",
+          "default": true,
+          "description": "Validate anchor tokens for documentation consistency",
+          "scope": "resource"
+        },
+        "zeke.anchor.autoGenerate": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically generate missing anchor tokens",
+          "scope": "resource"
+        },
+        "zeke.performance.enableCaching": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable AST and analysis result caching",
+          "scope": "window"
+        },
+        "zeke.performance.cacheSize": {
+          "type": "number",
+          "default": 100,
+          "minimum": 10,
+          "maximum": 1000,
+          "description": "Maximum number of cached analysis results",
+          "scope": "window"
+        }
+      }
+    },
+    "problemMatchers": [
+      {
+        "name": "zeke",
+        "owner": "zeke",
+        "fileLocation": ["relative", "${workspaceFolder}"],
+        "pattern": {
+          "regexp": "^(.*):(\\d+):(\\d+):\\s+(warning|error):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package",
+    "publish": "vsce publish",
+    "lint": "eslint src --ext ts",
+    "pretest": "npm run compile && npm run lint",
+    "test": "node ./out/test/runTest.js",
+    "clean": "rimraf out *.vsix"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.74.0",
+    "@types/node": "16.x",
+    "@types/mocha": "^10.0.1",
+    "typescript": "^4.9.4",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.50.0",
+    "mocha": "^10.2.0",
+    "@vscode/test-electron": "^2.3.4",
+    "rimraf": "^5.0.0"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^8.1.0"
+  },
+  "publisher": "zeke-dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zeke-dev/zeke"
+  },
+  "license": "MIT OR Apache-2.0",
+  "icon": "images/zeke-icon.png"
+}

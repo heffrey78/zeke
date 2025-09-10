@@ -3,6 +3,14 @@ target/
 **/*.rs.bk
 Cargo.lock
 
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+.npm
+
 # IDE
 .vscode/
 .idea/
@@ -47,3 +55,11 @@ vector_data/
 # Benchmark results
 benchmarks/results/
 criterion_outputs/
+
+# VS Code Extension
+vscode-extension/out/
+vscode-extension/*.vsix
+vscode-extension/.vscode-test/
+
+# TypeScript
+*.tsbuildinfo
