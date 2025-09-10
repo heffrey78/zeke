@@ -41,6 +41,7 @@ pub mod anchor_token;
 pub mod anchor_token_generator;
 pub mod anchor_token_manager;
 pub mod anchor_token_validator;
+pub mod cache;
 pub mod language;
 pub mod parser;
 pub mod parsers;
@@ -57,6 +58,9 @@ pub use parser::{
 // Re-export anchor token system
 pub use anchor_token_manager::AnchorTokenManager;
 pub use anchor_token_validator::ValidationSeverity;
+
+// Re-export cache system
+pub use cache::{AstCache, CacheConfig, CacheStats, CacheWarmer};
 
 // Re-export core types
 pub use zeke_core::types::SourceLocation;

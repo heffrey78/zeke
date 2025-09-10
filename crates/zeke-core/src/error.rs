@@ -64,6 +64,17 @@ pub enum Error {
         location: Option<crate::types::SourceLocation>,
     },
     
+    #[error("Cache error: {message}")]
+    CacheError {
+        message: String,
+    },
+    
+    #[error("IO error: {message}")]
+    IoError {
+        message: String,
+        path: Option<std::path::PathBuf>,
+    },
+    
     #[error("Other error: {0}")]
     Other(#[from] anyhow::Error),
 }

@@ -74,7 +74,7 @@ pub enum ErrorSeverity {
 }
 
 /// Performance metrics for parsing operations
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct ParseMetrics {
     /// Total parsing time in milliseconds
     pub parse_time_ms: f64,
@@ -87,7 +87,7 @@ pub struct ParseMetrics {
 }
 
 /// Abstract representation of an AST node for unified traversal
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct AstNode {
     /// Unique identifier for this node
     pub id: Uuid,

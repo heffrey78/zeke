@@ -31,9 +31,11 @@ tree-sitter-python = { workspace = true, optional = true }
 
 # Utilities
 serde.workspace = true
+serde_json.workspace = true
 anyhow.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+log.workspace = true
 uuid.workspace = true
 regex = "1.0"
 
