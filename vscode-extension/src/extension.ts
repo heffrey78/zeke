@@ -35,6 +35,77 @@ interface ZekeConfig {
     logLevel: string;
 }
 
+// LSP notification parameter interfaces
+interface HygieneViolationParams {
+    uri: string;
+    message?: string;
+    file?: string;
+    severity?: string;
+    violationCount?: number;
+    violations: Array<{
+        severity: string;
+        message: string;
+        line: number;
+        column: number;
+        rule: string;
+    }>;
+}
+
+interface AnalysisCompleteParams {
+    uri: string;
+    violationCount: number;
+    fileCount?: number;
+    analysisTime: number;
+}
+
+interface ServerStatusParams {
+    status: 'ready' | 'analyzing' | 'error' | 'idle';
+    message?: string;
+    load?: number;
+}
+
+interface DiagnosticsParams {
+    uri: string;
+    diagnostics: Array<{
+        severity: number;
+        message: string;
+        range: {
+            start: { line: number; character: number };
+            end: { line: number; character: number };
+        };
+        source: string;
+        code?: string | number;
+        tags?: vscode.DiagnosticTag[];
+    }>;
+}
+
+interface HygieneReport {
+    summary: {
+        totalViolations: number;
+        criticalViolations: number;
+        filesAnalyzed: number;
+    };
+    totalViolations?: number;
+    totalFiles?: number;
+    languages?: string[];
+    analysisTime?: number;
+    cacheHitRate?: number;
+    memoryUsage?: number;
+    recentViolations: Array<{
+        rule: string;
+        message: string;
+        file: string;
+        line: number;
+        severity: string;
+        pattern?: string;
+    }>;
+}
+
+interface WebviewMessage {
+    command: string;
+    [key: string]: unknown;
+}
+
 /**
  * Extension activation entry point
  */
@@ -93,23 +164,23 @@ export async function deactivate(): Promise<void> {
         // Clean up UI components
         if (statusBarItem) {
             statusBarItem.dispose();
-            statusBarItem = undefined as any;
+            statusBarItem = undefined!;
         }
         
         if (diagnosticCollection) {
             diagnosticCollection.dispose();
-            diagnosticCollection = undefined as any;
+            diagnosticCollection = undefined!;
         }
         
         if (outputChannel) {
             outputChannel.dispose();
-            outputChannel = undefined as any;
+            outputChannel = undefined!;
         }
         
         logInfo('✅ Zeke extension deactivated');
-    } catch (error: any) {
+    } catch (error: unknown) {
         // Don't throw during deactivation - just log
-        console.error('Error during extension deactivation:', error?.message || String(error));
+        console.error('Error during extension deactivation:', error instanceof Error ? error.message : String(error));
     }
 }
 
@@ -148,12 +219,12 @@ async function startLanguageServer(context: vscode.ExtensionContext): Promise<vo
     const serverOptions: ServerOptions = {
         run: {
             command: serverPath,
-            args: ['lsp'],
+            args: [],
             transport: TransportKind.stdio,
         },
         debug: {
             command: serverPath,
-            args: ['lsp', '--debug'],
+            args: ['--debug'],
             transport: TransportKind.stdio,
         }
     };
@@ -197,19 +268,19 @@ async function startLanguageServer(context: vscode.ExtensionContext): Promise<vo
     client = new LanguageClient('zeke', 'Zeke Hygiene Server', serverOptions, clientOptions);
     
     // Setup client notifications
-    client.onNotification('zeke/hygieneViolation', (params: any) => {
+    client.onNotification('zeke/hygieneViolation', (params: HygieneViolationParams) => {
         handleHygieneViolation(params);
     });
     
-    client.onNotification('zeke/analysisComplete', (params: any) => {
+    client.onNotification('zeke/analysisComplete', (params: AnalysisCompleteParams) => {
         handleAnalysisComplete(params);
     });
     
-    client.onNotification('zeke/serverStatus', (params: any) => {
+    client.onNotification('zeke/serverStatus', (params: ServerStatusParams) => {
         handleServerStatus(params);
     });
     
-    client.onNotification('zeke/diagnostics', (params: any) => {
+    client.onNotification('zeke/diagnostics', (params: DiagnosticsParams) => {
         handleDiagnosticsNotification(params);
     });
     
@@ -235,7 +306,7 @@ async function startLanguageServer(context: vscode.ExtensionContext): Promise<vo
         
         logInfo('🎯 Zeke LSP server is ready');
         updateStatusBar('ready', 'Zeke: Ready');
-    } catch (error: any) {
+    } catch (error: unknown) {
         logError(`Failed to start LSP client: ${error}`);
         updateStatusBar('error', 'Zeke: Error');
         throw error;
@@ -266,9 +337,9 @@ function registerCommands(context: vscode.ExtensionContext): void {
             
             vscode.window.showInformationMessage('Workspace analysis completed');
             logInfo('✅ Workspace analysis completed');
-        } catch (error: any) {
+        } catch (error: unknown) {
             const userMessage = 'Workspace analysis failed. Check the output panel for details.';
-            const logMessage = `Workspace analysis failed: ${error?.message || String(error)}`;
+            const logMessage = `Workspace analysis failed: ${error instanceof Error ? error.message : String(error)}`;
             vscode.window.showErrorMessage(userMessage);
             logError(logMessage);
             updateStatusBar('error', 'Zeke: Error');
@@ -297,9 +368,9 @@ function registerCommands(context: vscode.ExtensionContext): void {
             
             vscode.window.showInformationMessage(`Analysis completed for ${path.basename(document.fileName)}`);
             logInfo('✅ File analysis completed');
-        } catch (error: any) {
+        } catch (error: unknown) {
             const userMessage = 'File analysis failed. Check the output panel for details.';
-            const logMessage = `File analysis failed: ${error?.message || String(error)}`;
+            const logMessage = `File analysis failed: ${error instanceof Error ? error.message : String(error)}`;
             vscode.window.showErrorMessage(userMessage);
             logError(logMessage);
             updateStatusBar('error', 'Zeke: Error');
@@ -357,24 +428,25 @@ function registerCommands(context: vscode.ExtensionContext): void {
                 }
             );
             
-            panel.webview.html = getHygieneReportWebview(report, nonce);
+            panel.webview.html = getHygieneReportWebview(report as HygieneReport, nonce);
             
             // Handle panel messages with validation
-            panel.webview.onDidReceiveMessage(message => {
+            panel.webview.onDidReceiveMessage((message: unknown) => {
                 // Validate message structure
-                if (!message || typeof message.command !== 'string') {
+                const webviewMessage = message as WebviewMessage;
+                if (!webviewMessage || typeof webviewMessage.command !== 'string') {
                     logError('Invalid webview message received');
                     return;
                 }
                 
                 // Whitelist allowed commands
                 const allowedCommands = ['analyzeFile', 'analyzeWorkspace', 'clearDiagnostics'];
-                if (!allowedCommands.includes(message.command)) {
-                    logError(`Unauthorized webview command: ${message.command}`);
+                if (!allowedCommands.includes(webviewMessage.command)) {
+                    logError(`Unauthorized webview command: ${webviewMessage.command}`);
                     return;
                 }
-                
-                switch (message.command) {
+
+                switch (webviewMessage.command) {
                     case 'analyzeFile':
                         vscode.commands.executeCommand('zeke.analyzeCurrentFile');
                         break;
@@ -386,9 +458,9 @@ function registerCommands(context: vscode.ExtensionContext): void {
                         break;
                 }
             });
-        } catch (error: any) {
+        } catch (error: unknown) {
             const userMessage = 'Failed to generate hygiene report. Check the output panel for details.';
-            const logMessage = `Failed to get hygiene report: ${error?.message || String(error)}`;
+            const logMessage = `Failed to get hygiene report: ${error instanceof Error ? error.message : String(error)}`;
             vscode.window.showErrorMessage(userMessage);
             logError(logMessage);
             updateStatusBar('error', 'Zeke: Error');
@@ -477,8 +549,8 @@ function setupConfigurationWatchers(context: vscode.ExtensionContext): void {
  */
 function setupErrorHandling(context: vscode.ExtensionContext): void {
     // Handle unhandled promise rejections
-    process.on('unhandledRejection', (reason: any) => {
-        logError(`Unhandled promise rejection: ${reason?.message || String(reason)}`);
+    process.on('unhandledRejection', (reason: unknown) => {
+        logError(`Unhandled promise rejection: ${reason instanceof Error ? reason.message : String(reason)}`);
         updateStatusBar('warning', 'Zeke: Warning');
     });
     
@@ -525,7 +597,7 @@ function setupErrorHandling(context: vscode.ExtensionContext): void {
 /**
  * Handle hygiene violation notifications from server
  */
-function handleHygieneViolation(params: any): void {
+function handleHygieneViolation(params: HygieneViolationParams): void {
     logInfo(`⚠️ Hygiene violation: ${params.message} in ${params.file}`);
     
     // Show warning for critical violations in strict mode
@@ -547,7 +619,7 @@ function handleHygieneViolation(params: any): void {
 /**
  * Handle analysis complete notifications from server
  */
-function handleAnalysisComplete(params: any): void {
+function handleAnalysisComplete(params: AnalysisCompleteParams): void {
     logInfo(`✅ Analysis complete: ${params.fileCount} files, ${params.violationCount} issues`);
     
     const status = params.violationCount > 0 
@@ -561,10 +633,10 @@ function handleAnalysisComplete(params: any): void {
 /**
  * Handle server status notifications
  */
-function handleServerStatus(params: any): void {
-    logInfo(`📊 Server status: ${params.status} - Load: ${params.load}%`);
-    
-    if (params.load > 80) {
+function handleServerStatus(params: ServerStatusParams): void {
+    logInfo(`📊 Server status: ${params.status} - Load: ${params.load ?? 0}%`);
+
+    if ((params.load ?? 0) > 80) {
         updateStatusBar('warning', 'Zeke: High load');
     }
 }
@@ -572,30 +644,24 @@ function handleServerStatus(params: any): void {
 /**
  * Handle diagnostic notifications from server
  */
-function handleDiagnosticsNotification(params: any): void {
+function handleDiagnosticsNotification(params: DiagnosticsParams): void {
     if (!params.uri || !params.diagnostics) {
         return;
     }
     
     const uri = vscode.Uri.parse(params.uri);
-    const diagnostics: vscode.Diagnostic[] = params.diagnostics.map((diag: any) => {
+    const diagnostics: vscode.Diagnostic[] = params.diagnostics.map((diag) => {
         const range = new vscode.Range(
             new vscode.Position(diag.range.start.line, diag.range.start.character),
             new vscode.Position(diag.range.end.line, diag.range.end.character)
         );
         
-        const diagnostic = new vscode.Diagnostic(range, diag.message, getSeverity(diag.severity));
+        const diagnostic = new vscode.Diagnostic(range, diag.message, diag.severity as vscode.DiagnosticSeverity);
         diagnostic.source = 'zeke-hygiene';
         diagnostic.code = diag.code || 'hygiene-violation';
-        
+
         if (diag.tags) {
-            diagnostic.tags = diag.tags.map((tag: string) => {
-                switch (tag) {
-                    case 'deprecated': return vscode.DiagnosticTag.Deprecated;
-                    case 'unnecessary': return vscode.DiagnosticTag.Unnecessary;
-                    default: return undefined;
-                }
-            }).filter(Boolean);
+            diagnostic.tags = diag.tags;
         }
         
         return diagnostic;
@@ -633,11 +699,11 @@ async function findZekeServer(configuredPath: string): Promise<string | null> {
     
     // Try common installation locations with safe path construction
     const commonPaths = [
-        workspaceRoot ? path.resolve(workspaceRoot, 'target', 'debug', 'zeke') : null,
-        workspaceRoot ? path.resolve(workspaceRoot, 'target', 'release', 'zeke') : null,
-        'zeke', // In PATH - will be resolved by shell
-        homeDir ? path.resolve(homeDir, '.cargo', 'bin', 'zeke') : null,
-        '/usr/local/bin/zeke',
+        workspaceRoot ? path.resolve(workspaceRoot, 'target', 'debug', 'zeke-lsp') : null,
+        workspaceRoot ? path.resolve(workspaceRoot, 'target', 'release', 'zeke-lsp') : null,
+        'zeke-lsp', // In PATH - will be resolved by shell
+        homeDir ? path.resolve(homeDir, '.cargo', 'bin', 'zeke-lsp') : null,
+        '/usr/local/bin/zeke-lsp',
     ].filter(Boolean) as string[];
     
     for (const testPath of commonPaths) {
@@ -680,7 +746,7 @@ async function isValidExecutable(filePath: string): Promise<boolean> {
         }
         
         // Additional validation: check file size is reasonable (not empty, not too large)
-        if (stats.size === 0 || stats.size > 100 * 1024 * 1024) { // 100MB max
+        if (stats.size === 0 || stats.size > 200 * 1024 * 1024) { // 200MB max
             return false;
         }
         
@@ -725,7 +791,7 @@ function getZekeConfig(): ZekeConfig {
 /**
  * Validate numeric configuration values within bounds
  */
-function validateNumeric(value: any, min: number, max: number): number {
+function validateNumeric(value: unknown, min: number, max: number): number {
     const num = typeof value === 'number' ? value : parseInt(String(value), 10);
     if (isNaN(num)) {
         return Math.floor((min + max) / 2); // Return middle value as fallback
@@ -736,7 +802,7 @@ function validateNumeric(value: any, min: number, max: number): number {
 /**
  * Validate string array configuration values
  */
-function validateStringArray(value: any, allowedValues: string[]): string[] {
+function validateStringArray(value: unknown, allowedValues: string[]): string[] {
     if (!Array.isArray(value)) {
         return [];
     }
@@ -750,7 +816,7 @@ function validateStringArray(value: any, allowedValues: string[]): string[] {
 /**
  * Validate log level configuration
  */
-function validateLogLevel(value: any): string {
+function validateLogLevel(value: unknown): string {
     const validLevels = ['error', 'warn', 'info', 'debug'];
     const level = String(value).toLowerCase();
     return validLevels.includes(level) ? level : 'info';
@@ -759,7 +825,7 @@ function validateLogLevel(value: any): string {
 /**
  * Sanitize string configuration values
  */
-function sanitizeString(value: any): string {
+function sanitizeString(value: unknown): string {
     const str = String(value || '');
     // Basic sanitization - remove null bytes and limit length
     return str.replace(/\0/g, '').slice(0, 1000);
@@ -769,7 +835,9 @@ function sanitizeString(value: any): string {
  * Update status bar with current state
  */
 function updateStatusBar(state: 'ready' | 'analyzing' | 'warning' | 'error' | 'starting' | 'restarting', text: string): void {
-    if (!statusBarItem) return;
+    if (!statusBarItem) {
+        return;
+    }
     
     statusBarItem.text = text;
     
@@ -815,7 +883,7 @@ function generateNonce(): string {
 /**
  * Generate HTML for hygiene report webview
  */
-function getHygieneReportWebview(report: any, nonce: string): string {
+function getHygieneReportWebview(report: HygieneReport, nonce: string): string {
     const timestamp = new Date().toLocaleString();
     const violationCount = report.totalViolations || 0;
     const fileCount = report.totalFiles || 0;
@@ -1019,7 +1087,7 @@ function getHygieneReportWebview(report: any, nonce: string): string {
     ${violationCount > 0 ? `
     <div class="section">
         <h2 class="section-title">Recent Violations</h2>
-        ${(report.recentViolations || []).map((v: any) => `
+        ${(report.recentViolations || []).map((v) => `
             <div class="violation-item">
                 <div class="violation-header">
                     <div class="violation-file">${v.file}:${v.line || 0}</div>

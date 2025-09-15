@@ -790,6 +790,11 @@ impl PatternDetectionEngine {
     pub fn get_cached_result(&self, file_path: &Path) -> Option<&PatternDetectionResult> {
         self.pattern_cache.get(file_path)
     }
+
+    /// Get reference to configuration
+    pub fn config(&self) -> &PatternDetectionConfig {
+        &self.config
+    }
 }
 
 /// Factory for creating pattern detection engines with common configurations

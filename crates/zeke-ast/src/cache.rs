@@ -687,7 +687,7 @@ mod tests {
         let metadata = FileMetadata::from_path(&file_path).unwrap();
         assert_eq!(metadata.path, file_path);
         assert!(metadata.modified_time > 0);
-        assert_eq!(metadata.size, 11); // "fn test() {}".len()
+        assert_eq!(metadata.size, 12); // "fn test() {}".len()
         assert!(metadata.content_hash != 0);
     }
 

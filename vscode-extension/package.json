@@ -304,6 +304,5 @@
     "type": "git",
     "url": "https://github.com/zeke-dev/zeke"
   },
-  "license": "MIT OR Apache-2.0",
-  "icon": "images/zeke-icon.png"
+  "license": "MIT OR Apache-2.0"
 }

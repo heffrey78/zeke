@@ -61,13 +61,28 @@ impl ZekeLspServer {
         load_balancer.start_monitoring();
         let load_balancer = Arc::new(Mutex::new(load_balancer));
 
-        // Create file system watcher for workspace changes
+        // Create file system watcher for workspace changes (optional)
         let file_config = FileWatcherConfig::default();
-        let mut file_watcher = FileWatcher::new(file_config)?;
-        file_watcher.set_load_balancer(load_balancer.clone());
-        file_watcher.set_analyzer(analyzer.clone());
-        file_watcher.start()?;
-        let file_watcher = Arc::new(Mutex::new(file_watcher));
+        let file_watcher = match FileWatcher::new(file_config) {
+            Ok(mut watcher) => {
+                watcher.set_load_balancer(load_balancer.clone());
+                watcher.set_analyzer(analyzer.clone());
+                match watcher.start() {
+                    Ok(_) => {
+                        tracing::info!("File watcher started successfully");
+                        Arc::new(Mutex::new(watcher))
+                    }
+                    Err(e) => {
+                        tracing::warn!("Failed to start file watcher, continuing without it: {}", e);
+                        Arc::new(Mutex::new(FileWatcher::new(FileWatcherConfig { enabled: false, ..Default::default() })?))
+                    }
+                }
+            }
+            Err(e) => {
+                tracing::warn!("Failed to create file watcher, continuing without it: {}", e);
+                Arc::new(Mutex::new(FileWatcher::new(FileWatcherConfig { enabled: false, ..Default::default() })?))
+            }
+        };
 
         // Create debouncer with intelligent configuration
         let mut debouncer = DebouncerBuilder::new()

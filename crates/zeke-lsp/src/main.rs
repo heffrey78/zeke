@@ -11,14 +11,24 @@ use zeke_lsp::{ZekeLspServer, Error, Result};
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    // Parse command line arguments (ignore --debug for now)
+    let args: Vec<String> = std::env::args().collect();
+    let _debug_mode = args.contains(&"--debug".to_string());
+    
     // Initialize logging
     init_logging()?;
     
     info!("Starting Zeke LSP Server v{}", env!("CARGO_PKG_VERSION"));
     
-    // Create LSP service
+    // Create LSP service with proper error handling
     let (service, socket) = LspService::build(|client| {
-        ZekeLspServer::new(client).expect("Failed to create LSP server")
+        match ZekeLspServer::new(client) {
+            Ok(server) => server,
+            Err(e) => {
+                tracing::error!("Failed to create LSP server: {}", e);
+                std::process::exit(1);
+            }
+        }
     })
     .finish();
 
