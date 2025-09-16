@@ -38,7 +38,7 @@ validator = { version = "0.18", features = ["derive"] }
 dashmap = "5.0"
 
 # Configuration schema support
-schemars = "0.8"
+schemars = "1.0"
 toml = "0.8"
 
 # Reporting formats
