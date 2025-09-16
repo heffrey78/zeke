@@ -55,7 +55,7 @@ qdrant-client = "1.7"
 
 # Configuration and CLI
 clap = { version = "4.0", features = ["derive"] }
-config = "0.13"
+config = "0.15"
 
 # Testing
 proptest = "1.0"
