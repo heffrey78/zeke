@@ -61,7 +61,7 @@ jobs:
     
     - name: Upload Hygiene Report
       if: always()
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: zeke-hygiene-report
         path: hygiene-report.json
