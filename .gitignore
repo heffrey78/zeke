@@ -63,3 +63,5 @@ vscode-extension/.vscode-test/
 
 # TypeScript
 *.tsbuildinfo
+# MCP Lifecycle database files
+lifecycle.db*
