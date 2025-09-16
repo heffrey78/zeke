@@ -79,7 +79,7 @@ tracing-opentelemetry = "0.21"
 uuid = { version = "1.0", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
 semver = { version = "1.0", features = ["serde"] }
-petgraph = { version = "0.6", features = ["serde-1"] }
+petgraph = { version = "0.8", features = ["serde-1"] }
 log = "0.4"
 
 [workspace.metadata.docs.rs]
