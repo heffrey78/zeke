@@ -59,15 +59,15 @@ config = "0.13"
 
 # Testing
 proptest = "1.0"
-mockall = "0.11"
+mockall = "0.13"
 tokio-test = "0.4"
 tempfile = "3.8"
 serial_test = "3.0"
-testcontainers = "0.15"
+testcontainers = "0.25"
 once_cell = "1.19"
 
 # Performance
-criterion = { version = "0.5", features = ["html_reports"] }
+criterion = { version = "0.7", features = ["html_reports"] }
 
 # OpenTelemetry and distributed tracing
 opentelemetry = "0.20"
